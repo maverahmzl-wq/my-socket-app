@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>ReAdd's - Ana Sayfa</title>
+  <style>
+    body { font-family: Arial; margin:0; padding:0; display:flex; height:100vh; }
+    /* Sol panel */
+    .sidebar {
+      width: 200px;
+      background:#2c3e50;
+      color:white;
+      display:flex;
+      flex-direction:column;
+      padding-top:20px;
+    }
+    .sidebar button {
+      background:none;
+      border:none;
+      color:white;
+      padding:15px;
+      text-align:left;
+      cursor:pointer;
+      font-size:16px;
+    }
+    .sidebar button:hover { background:#34495e; }
+    .sidebar button.active { background:#1abc9c; }
+
+    /* Ana içerik */
+    .main-content {
+      flex:1;
+      padding:20px;
+      background:#ecf0f1;
+      overflow-y:auto;
+    }
+
+    /* Arama çubuğu */
+    #searchBar {
+      width:50%;
+      padding:10px;
+      margin-bottom:20px;
+      border-radius:5px;
+      border:1px solid #ccc;
+    }
+
+    /* Add's kartları */
+    .adds-container {
+      display:flex;
+      flex-wrap:wrap;
+      gap:15px;
+    }
+    .add-card {
+      background:white;
+      width:calc(25% - 15px);
+      padding:10px;
+      border-radius:8px;
+      box-shadow:0 0 5px rgba(0,0,0,0.1);
+      cursor:pointer;
+      text-align:center;
+    }
+    .add-card:hover { box-shadow:0 0 10px rgba(0,0,0,0.2); }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <button id="readdsBtn" class="active" onclick="showSection('readds')">ReAdd's</button>
+    <button id="profileBtn" onclick="showSection('profile')">Profile</button>
+    <button id="settingsBtn" onclick="showSection('settings')">Settings</button>
+    <button id="youraddsBtn" onclick="showSection('youradds')">Your Add's</button>
+  </div>
+
+  <div class="main-content">
+    <input type="text" id="searchBar" placeholder="Add's ID veya Başlık ile ara..." oninput="searchAdds()">
+
+    <div id="readdsSection">
+      <h3>En Popüler</h3>
+      <div class="adds-container" id="popularAdds"></div>
+
+      <h3>En Çok İzlenen</h3>
+      <div class="adds-container" id="mostViewedAdds"></div>
+
+      <h3>En Çok Beğenilen</h3>
+      <div class="adds-container" id="mostLikedAdds"></div>
+
+      <h3>Yeni</h3>
+      <div class="adds-container" id="newAdds"></div>
+    </div>
+
+    <div id="profileSection" style="display:none;">Profil sayfası buraya gelecek</div>
+    <div id="settingsSection" style="display:none;">Ayarlar buraya gelecek</div>
+    <div id="youraddsSection" style="display:none;">Your Add's buraya gelecek</div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let allAdds = [];
+
+    socket.on("allAdds", (adds) => {
+      allAdds = adds;
+      renderAdds();
+    });
+
+    socket.on("updateAdds", (add) => {
+      allAdds.push(add);
+      renderAdds();
+    });
+
+    function renderAdds(){
+      const popular = document.getElementById("popularAdds");
+      const viewed = document.getElementById("mostViewedAdds");
+      const liked = document.getElementById("mostLikedAdds");
+      const newAddsDiv = document.getElementById("newAdds");
+
+      popular.innerHTML = "";
+      viewed.innerHTML = "";
+      liked.innerHTML = "";
+      newAddsDiv.innerHTML = "";
+
+      // En Popüler (likes + views)
+      allAdds.sort((a,b)=> (b.likes + (b.views||0)) - (a.likes + (a.views||0)));
+      allAdds.slice(0,4).forEach(add => popular.appendChild(createAddCard(add)));
+
+      // En Çok İzlenen
+      allAdds.sort((a,b)=> (b.views||0) - (a.views||0));
+      allAdds.slice(0,4).forEach(add => viewed.appendChild(createAddCard(add)));
+
+      // En Çok Beğenilen
+      allAdds.sort((a,b)=> b.likes - a.likes);
+      allAdds.slice(0,4).forEach(add => liked.appendChild(createAddCard(add)));
+
+      // Yeni
+      allAdds.sort((a,b)=> b.id - a.id);
+      allAdds.slice(0,4).forEach(add => newAddsDiv.appendChild(createAddCard(add)));
+    }
+
+    function createAddCard(add){
+      const div = document.createElement("div");
+      div.className = "add-card";
+      div.innerHTML = `<strong>${add.title}</strong><br>Likes: ${add.likes || 0}<br>Views: ${add.views || 0}`;
+      div.onclick = ()=> alert(`Shorts moduna geçildi: ${add.title}`);
+      return div;
+    }
+
+    function searchAdds(){
+      const query = document.getElementById("searchBar").value.toLowerCase();
+      const filtered = allAdds.filter(a => a.title.toLowerCase().includes(query) || a.id.toString().includes(query));
+      console.log("Arama Sonucu:", filtered);
+    }
+
+    function showSection(section){
+      document.getElementById("readdsSection").style.display = section==='readds' ? 'block':'none';
+      document.getElementById("profileSection").style.display = section==='profile' ? 'block':'none';
+      document.getElementById("settingsSection").style.display = section==='settings' ? 'block':'none';
+      document.getElementById("youraddsSection").style.display = section==='youradds' ? 'block':'none';
+
+      document.getElementById("readdsBtn").classList.toggle("active", section==='readds');
+      document.getElementById("profileBtn").classList.toggle("active", section==='profile');
+      document.getElementById("settingsBtn").classList.toggle("active", section==='settings');
+      document.getElementById("youraddsBtn").classList.toggle("active", section==='youradds');
+    }
+  </script>
+</body>
+</html>
